@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE
+.idea/
+
+# Local database (created automatically and seeded on first run)
+quickbite.db
+*.db-journal
+
+# Backup / temp files
+*.bak
+*.new
+~$*
