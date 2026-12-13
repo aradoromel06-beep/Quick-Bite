@@ -33,9 +33,9 @@ Set `QUICKBITE_PREP_SECONDS` (default 60) to change the order countdown for demo
 - Staff screen implementing the Service Management test cases (SRV_001–SRV_006)
 
 ## Cancel, best sellers, payment, dashboard
-- **Cancel order:** a customer can cancel an order while it is still *Preparing* (Orders tab → Cancel order). Completed orders cannot be cancelled. A paid order (Online/GCash) becomes *Refunded*.
+- **Cancel order:** a customer can cancel an order while it is still *Preparing* (Orders tab → Cancel order). Completed orders cannot be cancelled. A paid online order becomes *Refunded*.
 - **Best Sellers:** Chicken Adobo Rice and Halo-Halo (change them in `BEST_SELLERS` in `database.py`). Shown on Home with a "Best Seller" tag.
-- **Payment methods:** choose Online Payment, GCash or Pay at the Counter (pay when you pick up, like at a fast-food counter) in the Cart. GCash numbers are validated (09XXXXXXXXX). Online/GCash are simulated as Paid; there is no real payment gateway.
+- **Payment methods:** choose Online Payment or Pay at the Counter (pay when you pick up, like at a fast-food counter) in the Cart. Online Payment then offers GCash, Maya, PayPal or Atome Card. GCash and Maya numbers are validated (09XXXXXXXXX). Online payments are simulated as Paid; there is no real payment gateway.
 - **Staff dashboard:** log in as `admin` → Dashboard tab: sales, order counts, 7-day chart, top items, sales per payment method (`dashboard.py`).
 - Old `quickbite.db` files are upgraded automatically.
 

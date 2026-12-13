@@ -2,7 +2,7 @@
 import unittest
 
 from database import (Database, MenuItem, Order, Record, ValidationError, MAX_QTY,
-                      validate_gcash_number)
+                      validate_wallet_number)
 
 
 class QuickBiteTests(unittest.TestCase):
@@ -137,7 +137,7 @@ class QuickBiteTests(unittest.TestCase):
 
     # --- payment methods ---
     def test_payment_methods(self):
-        self.assertEqual(self._tea_order(payment="Online Payment")["payment_method"], "Online Payment")
+        self.assertEqual(self._tea_order(payment="Maya")["payment_method"], "Maya")
         self.assertEqual(self._tea_order(payment="GCash")["payment_status"], "Paid")
         counter = self._tea_order(payment="Pay at the Counter")
         self.assertEqual(counter["payment_status"], "Unpaid")
@@ -145,12 +145,12 @@ class QuickBiteTests(unittest.TestCase):
             self._tea_order(payment="Bitcoin")
 
     def test_gcash_number_validation(self):
-        self.assertEqual(validate_gcash_number("0917 123 4567"), "09171234567")  # normal
-        self.assertEqual(validate_gcash_number("+639171234567"), "09171234567")
-        self.assertEqual(validate_gcash_number("09171234567"), "09171234567")    # boundary: 11 digits
+        self.assertEqual(validate_wallet_number("0917 123 4567"), "09171234567")  # normal
+        self.assertEqual(validate_wallet_number("+639171234567"), "09171234567")
+        self.assertEqual(validate_wallet_number("09171234567"), "09171234567")    # boundary: 11 digits
         for bad in ("", "0917123456", "091712345678", "08171234567", "09abc234567"):
             with self.assertRaises(ValidationError):
-                validate_gcash_number(bad)
+                validate_wallet_number(bad)
 
     # --- dashboard data ---
     def test_dashboard_stats_ignore_cancelled(self):

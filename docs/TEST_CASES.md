@@ -53,14 +53,15 @@ Automated (in `test_database.py`, all passed) unless marked GUI.
 
 | ID | Type | Scenario | Steps | Expected result | Actual result | Status |
 |---|---|---|---|---|---|---|
-| CAN_001 | N | Cancel a Preparing order | Orders → Cancel order → Yes | Status Cancelled; GCash/Online order becomes Refunded, Pay at the Counter becomes Cancelled | Passed in unittest run | Pass |
+| CAN_001 | N | Cancel a Preparing order | Orders → Cancel order → Yes | Status Cancelled; an online-paid order becomes Refunded, Pay at the Counter becomes Cancelled | Passed in unittest run | Pass |
 | CAN_NEG_001 | I | Cancel a Completed or already-cancelled order | `cancel_order` on it | ValidationError ("already completed" / "already cancelled") | Passed in unittest run | Pass |
 | CAN_NEG_002 | I | Cancel someone else's order | Other student calls `cancel_order` | ValidationError "Order not found." | Passed in unittest run | Pass |
 | CAN_002 | N | Cancelled order never completes | Cancel, let ready_at pass, refresh | Status stays Cancelled; cannot be marked Completed | Passed in unittest run | Pass |
-| PAY_001 | N | Three payment methods | `place_order` with each | Online/GCash → Paid, Pay at the Counter → Unpaid | Passed in unittest run | Pass |
+| PAY_001 | N | Payment methods | `place_order` with each | GCash, Maya, PayPal, Atome Card → Paid; Pay at the Counter → Unpaid | Passed in unittest run | Pass |
 | PAY_NEG_001 | I | Unknown payment method | `place_order(..., "Bitcoin")` | ValidationError | Passed in unittest run | Pass |
 | PAY_B_001 | B | GCash number length | 09171234567 (11) vs 10 and 12 digits, 08…, letters | Only 11 digits starting 09 (or +639…) accepted | Passed in unittest run | Pass |
-| PAY_GUI_001 | N | Payment dialog | Cart → choose GCash → Place Order | Dialog asks for number; wrong number shows error; valid number accepts | Checked with a script | Pass |
+| PAY_GUI_001 | N | Online Payment choices | Cart → Online Payment → Place Order → GCash | GCash, Maya, PayPal and Atome Card are listed; wrong number shows error; valid number accepts | Script test (2026-12-14): Cart shows Online Payment and Pay at the Counter; Online Payment lists GCash, Maya, PayPal, Atome Card; wrong GCash number shows an error, valid number is accepted (GCash, Paid) | Pass (script) |
+| PAY_GUI_002 | N | Other online channels | Order with Maya, PayPal and Atome Card | Each order is Paid; only Maya asks for a number | Script test (2026-12-14): Orders placed and marked Paid with Maya, PayPal, Atome Card; only Maya asked for a number | Pass (script) |
 | BST_001 | N | Two best sellers | `list_items(best_seller_only=True)` | Chicken Adobo Rice and Halo-Halo | Passed in unittest run | Pass |
 | DSH_001 | N | Dashboard ignores cancelled orders | Order, check totals, cancel, check again | Sales go up, then return; Cancelled count = 1 | Passed in unittest run | Pass |
 | DSH_GUI_001 | N | Dashboard screen | Staff login → Dashboard tab | Stat cards and bar charts shown | Checked with a script and screenshot | Pass |

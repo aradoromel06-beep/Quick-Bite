@@ -3,12 +3,12 @@ import sqlite3
 from datetime import datetime
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFrame, QHBoxLayout, QInputDialog,
+from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QInputDialog,
                              QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea,
                              QStackedWidget, QVBoxLayout, QWidget)
 
-from database import (CATEGORIES, DEFAULT_PAYMENT, MAX_QTY, PAYMENT_METHODS, PICKUP_POINTS,
-                      ValidationError, parse_dt, validate_gcash_number)
+from database import (CATEGORIES, CHECKOUT_METHODS, DEFAULT_PAYMENT, MAX_QTY, ONLINE_CHANNELS,
+                      PICKUP_POINTS, WALLETS, ValidationError, parse_dt, validate_wallet_number)
 from receipts import ReceiptError, open_receipt, save_receipt
 from widgets import ChipBar, ItemGrid, Toast, clear_layout, make_label, money, seal_label
 
@@ -147,7 +147,7 @@ class CartPage(QWidget):
         pay_row = QHBoxLayout()
         pay_row.addWidget(make_label("Payment method:", "section"))
         self.payment = QComboBox()
-        self.payment.addItems(PAYMENT_METHODS)
+        self.payment.addItems(CHECKOUT_METHODS)
         self.payment.setCurrentText(DEFAULT_PAYMENT)
         pay_row.addWidget(self.payment, 1)
         layout.addLayout(pay_row)
@@ -202,11 +202,13 @@ class CartPage(QWidget):
     def place_order(self):
         method = self.payment.currentText()
         # The payment dialog also works as the "are you sure?" confirmation.
-        if PaymentDialog(method, self.shell.cart_total(), self).exec() != QDialog.DialogCode.Accepted:
+        dialog = PaymentDialog(method, self.shell.cart_total(), self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
             self.shell.toast.show_message("Order not placed. Your cart has been kept.")
             return
         try:
-            order = self.shell.db.place_order(self.shell.user["id"], self.shell.cart, method)
+            order = self.shell.db.place_order(self.shell.user["id"], self.shell.cart,
+                                             dialog.chosen_method())
         except ValidationError as error:
             QMessageBox.warning(self, "Cannot place order", str(error))
             return
@@ -226,7 +228,7 @@ class CartPage(QWidget):
 
 
 class PaymentDialog(QDialog):
-    """Confirm the order and 'pay'. Online Payment and GCash are simulated (no real charge)."""
+    """Confirm the order and 'pay'. Online payments are simulated (no real charge)."""
 
     def __init__(self, method, total, parent=None):
         super().__init__(parent)
@@ -236,14 +238,15 @@ class PaymentDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(make_label(method, "title"))
         layout.addWidget(make_label(f"Amount to pay: {money(total)}", "section"))
-        self.gcash = self.channel = None
-        if method == "GCash":
-            self.gcash = QLineEdit(placeholderText="GCash number, e.g. 09171234567")
-            layout.addWidget(self.gcash)
-        elif method == "Online Payment":
+        self.wallet_number = self.channel = None
+        if method == "Online Payment":
             self.channel = QComboBox()
-            self.channel.addItems(["Credit / Debit Card", "Online Banking"])
+            self.channel.addItems(ONLINE_CHANNELS)
             layout.addWidget(self.channel)
+            self.wallet_number = QLineEdit()
+            layout.addWidget(self.wallet_number)
+            self.channel.currentTextChanged.connect(self.show_channel)
+            self.show_channel(self.channel.currentText())
         if method == "Pay at the Counter":
             layout.addWidget(make_label(
                 f"Show your order number at the counter and pay {money(total)} there when you pick up your order.", "muted", wrap=True))
@@ -261,10 +264,19 @@ class PaymentDialog(QDialog):
         buttons.addWidget(self.confirm, 1)
         layout.addLayout(buttons)
 
+    def show_channel(self, channel):
+        """Only GCash and Maya need a mobile number."""
+        self.wallet_number.setVisible(channel in WALLETS)
+        self.wallet_number.setPlaceholderText(f"{channel} number, e.g. 09171234567")
+
+    def chosen_method(self):
+        """What is saved with the order: the online channel, or Pay at the Counter."""
+        return self.channel.currentText() if self.channel else self.method
+
     def pay(self):
         try:
-            if self.gcash is not None:
-                validate_gcash_number(self.gcash.text())
+            if self.channel and self.channel.currentText() in WALLETS:
+                validate_wallet_number(self.wallet_number.text(), self.channel.currentText())
         except ValidationError as error:
             self.error.setText(str(error))
             return
@@ -505,17 +517,19 @@ class StudentShell(QWidget):
         outer.setSpacing(0)
 
         topbar = QWidget(objectName="topbar")
-        top = QHBoxLayout(topbar)
-        top.addWidget(seal_label(42))
+        # One grid cell holds both, so the logo stays in the exact centre of the bar.
+        top = QGridLayout(topbar)
+        logo_row = QHBoxLayout()
+        logo_row.addWidget(seal_label(42))
         brand = QVBoxLayout()
         brand.setSpacing(0)
         brand.addWidget(make_label("QuickBite", "brand"))
         brand.addWidget(make_label("UM CAMPUS CANTEEN", "brandSub"))
-        top.addLayout(brand)
-        top.addStretch()
+        logo_row.addLayout(brand)
+        top.addLayout(logo_row, 0, 0, Qt.AlignmentFlag.AlignCenter)
         self.cart_button = QPushButton("🛒 Cart (0)", objectName="ghost")
         self.cart_button.clicked.connect(lambda: self.go("cart"))
-        top.addWidget(self.cart_button)
+        top.addWidget(self.cart_button, 0, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         outer.addWidget(topbar)
 
         self.pages = {"home": HomePage(self), "menu": MenuPage(self), "cart": CartPage(self),

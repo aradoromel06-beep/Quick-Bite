@@ -14,7 +14,10 @@ CATEGORIES = ["Meals", "Snacks", "Drinks", "Desserts"]
 PICKUP_POINTS = ["Main Counter", "Meals Stall Counter", "Drinks & Desserts Counter"]
 DT_FMT = "%Y-%m-%d %H:%M:%S"
 CATEGORY_PREFIX = {"Meals": "M", "Snacks": "S", "Drinks": "D", "Desserts": "T"}
-PAYMENT_METHODS = ["Online Payment", "GCash", "Pay at the Counter"]
+ONLINE_CHANNELS = ["GCash", "Maya", "PayPal", "Atome Card"]  # choices under Online Payment
+WALLETS = ("GCash", "Maya")  # these ask for a mobile number
+CHECKOUT_METHODS = ["Online Payment", "Pay at the Counter"]  # shown in the Cart
+PAYMENT_METHODS = ONLINE_CHANNELS + ["Pay at the Counter"]  # what is saved with an order
 DEFAULT_PAYMENT = "Pay at the Counter"
 BEST_SELLERS = ("Chicken Adobo Rice", "Halo-Halo")  # the two items shown as Best Sellers
 
@@ -145,13 +148,13 @@ def parse_dt(text):
     return datetime.strptime(text, DT_FMT)
 
 
-def validate_gcash_number(number):
+def validate_wallet_number(number, wallet="GCash"):
     """Accept 09XXXXXXXXX or +639XXXXXXXXX and return the 09XXXXXXXXX form."""
     digits = number.strip().replace(" ", "").replace("-", "")
     if digits.startswith("+63"):
         digits = "0" + digits[3:]
     if not (len(digits) == 11 and digits.isdigit() and digits.startswith("09")):
-        raise ValidationError("Enter a valid GCash number (11 digits, e.g. 09171234567).")
+        raise ValidationError(f"Enter a valid {wallet} number (11 digits, e.g. 09171234567).")
     return digits
 
 
@@ -286,7 +289,7 @@ class Database:
     def _insert_order(self, user_id, lines, placed, ready, status, notified, pickup="Main Counter",
                       payment_method=DEFAULT_PAYMENT):
         total = sum(q * p for _, q, p in lines)
-        # Online Payment and GCash are treated as paid when the order is placed (simulated:
+        # Online payments are treated as paid when the order is placed (simulated:
         # there is no real payment gateway). Pay at the Counter is paid when the customer pays at the counter.
         payment_status = "Unpaid" if payment_method == "Pay at the Counter" else "Paid"
         if status == "Completed" and payment_method == "Pay at the Counter":
@@ -555,6 +558,10 @@ class Database:
             method: scalar("SELECT COALESCE(SUM(total),0) FROM orders"
                            " WHERE status!='Cancelled' AND payment_method=?", (method,))
             for method in PAYMENT_METHODS}
+        older = scalar("SELECT COALESCE(SUM(total),0) FROM orders"
+                       " WHERE status!='Cancelled' AND payment_method='Online Payment'")
+        if older:  # orders saved before the online channels were listed one by one
+            stats["sales_by_payment"]["Online Payment"] = older
         first_day = (datetime.now() - timedelta(days=days - 1)).strftime("%Y-%m-%d")
         daily = {r["day"]: r["total"] for r in self.conn.execute(
             "SELECT substr(placed_at,1,10) AS day, SUM(total) AS total FROM orders"

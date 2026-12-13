@@ -1,6 +1,6 @@
 """Canteen staff side: Menu Management (add/edit/view/activate) and Order Management."""
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
-from PyQt6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QFileDialog, QHBoxLayout,
+from PyQt6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QFileDialog, QGridLayout, QHBoxLayout,
                              QHeaderView, QLineEdit, QMessageBox, QPushButton, QTableWidget,
                              QTableWidgetItem, QTabWidget, QTextEdit, QVBoxLayout, QWidget)
 
@@ -269,17 +269,18 @@ class AdminShell(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
         topbar = QWidget(objectName="topbar")
-        top = QHBoxLayout(topbar)
-        top.addWidget(seal_label(42))
+        top = QGridLayout(topbar)
+        logo_row = QHBoxLayout()
+        logo_row.addWidget(seal_label(42))
         brand = QVBoxLayout()
         brand.setSpacing(0)
         brand.addWidget(make_label("QuickBite Staff", "brand"))
         brand.addWidget(make_label(f"Signed in as {user['name']}", "brandSub"))
-        top.addLayout(brand)
-        top.addStretch()
+        logo_row.addLayout(brand)
+        top.addLayout(logo_row, 0, 0, Qt.AlignmentFlag.AlignCenter)
         logout = QPushButton("Log out", objectName="ghost")
         logout.clicked.connect(self.logout_requested)
-        top.addWidget(logout)
+        top.addWidget(logout, 0, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         outer.addWidget(topbar)
 
         self.orders = OrderManagement(db)
