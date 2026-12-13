@@ -1,7 +1,7 @@
 # QuickBite – Functional Test Cases
 
-Format follows Milestone 9. **All 28 automated unit tests passed (Python 3.11, `python -m unittest -v`).** Section B (manual GUI) was checked by script where noted; fill in Actual Result / Status for the rest after you try each case
-(automated ones: `python -m unittest -v` inside the `quickbite` folder; manual ones: use the GUI).
+Format follows Milestone 9. **All 28 automated unit tests passed (`python -m unittest -v`; run again on 2026-12-13 with Python 3.12).** GUI results marked "(script)" come from a script that clicks the real PyQt6 screens using a temporary database; they were not clicked by hand.
+To repeat the automated tests run `python -m unittest -v` in the project folder; for manual cases use the GUI.
 
 Types: **N** = normal, **B** = boundary, **I** = invalid input.
 
@@ -29,22 +29,22 @@ Types: **N** = normal, **B** = boundary, **I** = invalid input.
 
 | ID | Type | Scenario | Precondition | Steps | Expected result | Actual result | Status |
 |---|---|---|---|---|---|---|---|
-| GUI_001 | N | Student login | App running | Enter `2026-12345` / `student123`, click Log in | Student Home opens with "Good day, Romel!" | | |
-| GUI_NEG_001 | I | Login fails | App running | Enter wrong password | Red message "Incorrect Student ID or password." | | |
-| GUI_002 | N | Add to cart | Logged in as student | Menu → click Add on Iced Tea | Toast "Added 1 × Iced Tea"; header shows Cart (1) | | |
-| GUI_NEG_002 | I | Sold Out item | On Menu, Meals | Look at Lumpia Rice | Button reads "Sold Out" and is disabled | | |
-| GUI_B_001 | B | Max 10 per item | Cart has 10 × Iced Tea | Click Add on Iced Tea again | Toast "You can order at most 10 of one item." | | |
-| GUI_003 | N | Edit cart | Cart has items | Open Cart; use +, −, Remove, Clear cart | Quantities, total and badge update correctly | | |
-| GUI_004 | N | Place order | Cart has items | Cart → Place Order → Yes | "Order Placed!" dialog with ref; Orders tab shows Preparing | | |
-| GUI_005 | N | Order becomes ready | Order placed | Wait `QUICKBITE_PREP_SECONDS` (60 s) | Toast "Order QB-xxxxx is ready!"; status turns Completed | | |
-| GUI_006 | N | Notifications off | Account → untick alerts | Wait for an order to finish | No toast; order still shows Completed | | |
-| GUI_007 | N | Search in menu | Menu open | Type `tea` | Only tea items shown | | |
-| GUI_NEG_003 | I | Search no match | Menu open | Type `zzzz` | "No items found." | | |
-| SRV_002 | N | View item details | Staff logged in (`admin`/`admin123`) | Select item → View Details | Details dialog shows correct info | | |
-| SRV_005 | N | Update item | Staff, item exists | Select item → Edit → change price → Update Item | Success message; list shows new price | | |
-| SRV_NEG_004 | I | Update with empty name | Staff, item exists | Edit → clear name → Update Item | "Item name is required." shown in dialog | | |
-| SRV_006G | N | Activate / deactivate | Staff, item inactive | Select → Activate / Deactivate → Yes | Success message; Status column shows Active | | |
-| ORD_STAFF_001 | N | Staff completes order | A Preparing order exists | Orders tab → select → Mark as Completed | Status becomes Completed | | |
+| GUI_001 | N | Student login | App running | Enter `2026-12345` / `student123`, click Log in | Student Home opens with "Good day, Romel!" | Script test (2026-12-13): Home opened with "Good day, Romel!" | Pass (script) |
+| GUI_NEG_001 | I | Login fails | App running | Enter wrong password | Red message "Incorrect Student ID or password." | Script test (2026-12-13): Stayed on login page with message "Incorrect Student ID or password." | Pass (script) |
+| GUI_002 | N | Add to cart | Logged in as student | Menu → click Add on Iced Tea | Toast "Added 1 × Iced Tea"; header shows Cart (1) | Script test (2026-12-13): Toast "Added 1 × Iced Tea to your cart."; header shows Cart (1) | Pass (script) |
+| GUI_NEG_002 | I | Sold Out item | On Menu, Meals | Look at Lumpia Rice | Button reads "Sold Out" and is disabled | Script test (2026-12-13): Lumpia Rice button reads "Sold Out" and is disabled | Pass (script) |
+| GUI_B_001 | B | Max 10 per item | Cart has 10 × Iced Tea | Click Add on Iced Tea again | Toast "You can order at most 10 of one item." | Script test (2026-12-13): Quantity stayed 10; toast "You can order at most 10 of one item." | Pass (script) |
+| GUI_003 | N | Edit cart | Cart has items | Open Cart; use +, −, Remove, Clear cart | Quantities, total and badge update correctly | Script test (2026-12-13): Total and badge updated after +, −, Remove and Clear cart: 1 item(s) ₱25.00 → 2 item(s) ₱50.00 → 1 item(s) ₱25.00 → 0 item(s) ₱0.00 → 0 item(s) ₱0.00 | Pass (script) |
+| GUI_004 | N | Place order | Cart has items | Cart → Place Order → Yes | "Order Placed!" dialog with ref; Orders tab shows Preparing | Script test (2026-12-13): "Confirm order" in the Pay at the Counter dialog (used instead of a Yes box); "Order Placed!" showed QB-00125; Orders tab showed Preparing | Pass (script) |
+| GUI_005 | N | Order becomes ready | Order placed | Wait `QUICKBITE_PREP_SECONDS` (60 s) | Toast "Order QB-xxxxx is ready!"; status turns Completed | Script test (2026-12-13): After about 59 s toast "Order QB-00125 is ready! Head to the Main Counter to claim it."; status turned Completed | Pass (script) |
+| GUI_006 | N | Notifications off | Account → untick alerts | Wait for an order to finish | No toast; order still shows Completed | Script test (2026-12-13): Alerts unticked; QB-00126 became Completed with no ready toast | Pass (script) |
+| GUI_007 | N | Search in menu | Menu open | Type `tea` | Only tea items shown | Script test (2026-12-13): Typing "tea" showed Iced Tea, Chicken Adobo Rice, Siomai Rice, Siomai (4 pcs); non-tea items appear because the search also matches inside descriptions (e.g. "steamed") | Fail (script) |
+| GUI_NEG_003 | I | Search no match | Menu open | Type `zzzz` | "No items found." | Script test (2026-12-13): "No items found." shown | Pass (script) |
+| SRV_002 | N | View item details | Staff logged in (`admin`/`admin123`) | Select item → View Details | Details dialog shows correct info | Script test (2026-12-13): Dialog showed Iced Tea, D1, Drinks, ₱25.00, Active | Pass (script) |
+| SRV_005 | N | Update item | Staff, item exists | Select item → Edit → change price → Update Item | Success message; list shows new price | Script test (2026-12-13): Message "Item details were successfully updated."; list shows ₱30.00 | Pass (script) |
+| SRV_NEG_004 | I | Update with empty name | Staff, item exists | Edit → clear name → Update Item | "Item name is required." shown in dialog | Script test (2026-12-13): "Item name is required." shown; dialog stayed open | Pass (script) |
+| SRV_006G | N | Activate / deactivate | Staff, item inactive | Select → Activate / Deactivate → Yes | Success message; Status column shows Active | Script test (2026-12-13): Message "Lumpia Rice is now Active."; Status column shows Active | Pass (script) |
+| ORD_STAFF_001 | N | Staff completes order | A Preparing order exists | Orders tab → select → Mark as Completed | Status becomes Completed | Script test (2026-12-13): QB-00128 changed from Preparing to Completed | Pass (script) |
 | DB_001 | N | Data persists | Order placed | Close the app and reopen | Order and menu changes still present | Script test (2026-12-09): order placed in a database file, connection closed, file reopened; the same 3 orders and order QB-00125 were still there | Pass (script) |
 
 ## C. New features: cancel order, payment, best sellers, dashboard
@@ -64,7 +64,7 @@ Automated (in `test_database.py`, 28 tests total, all passed) unless marked GUI.
 | BST_001 | N | Two best sellers | `list_items(best_seller_only=True)` | Chicken Adobo Rice and Halo-Halo | Passed in unittest run | Pass |
 | DSH_001 | N | Dashboard ignores cancelled orders | Order, check totals, cancel, check again | Sales go up, then return; Cancelled count = 1 | Passed in unittest run | Pass |
 | DSH_GUI_001 | N | Dashboard screen | Staff login → Dashboard tab | Stat cards and bar charts shown | Checked with a script and screenshot | Pass |
-| CAN_GUI_001 | N | Click the Cancel button and confirm | Orders tab, click Cancel order, Yes | Toast "Order ... was cancelled." | Not clicked by hand yet | Pending |
+| CAN_GUI_001 | N | Click the Cancel button and confirm | Orders tab, click Cancel order, Yes | Toast "Order ... was cancelled." | Script test (2026-12-13): Toast "Order QB-00127 was cancelled."; status Cancelled | Pass (script) |
 
 ## D. Login: Show password and Forgot password
 
