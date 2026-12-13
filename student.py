@@ -62,8 +62,7 @@ class HomePage(QWidget):
         layout.addLayout(chips)
 
         layout.addWidget(make_label("⭐ Best Sellers", "section"))
-        self.best_grid = ItemGrid(columns=1)
-        self.best_grid.setFixedHeight(420)
+        self.best_grid = ItemGrid(columns=2)
         self.best_grid.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.best_grid.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.best_grid.add_clicked.connect(shell.add_to_cart)
@@ -77,8 +76,7 @@ class HomePage(QWidget):
         header.addWidget(view)
         layout.addLayout(header)
 
-        self.grid = ItemGrid(columns=1)
-        self.grid.setFixedHeight(760)
+        self.grid = ItemGrid(columns=2)
         self.grid.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.grid.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.grid.add_clicked.connect(shell.add_to_cart)
@@ -90,6 +88,8 @@ class HomePage(QWidget):
         self.banner_text.setText(f"Time to recharge, {name}!")
         self.best_grid.show_items(self.shell.db.list_items(best_seller_only=True))
         self.grid.show_items(self.shell.db.list_items(popular_only=True))
+        for grid in (self.best_grid, self.grid):  # as tall as its cards; the page itself scrolls
+            grid.setFixedHeight(grid.holder.sizeHint().height() + 4)
 
 
 class MenuPage(QWidget):
