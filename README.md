@@ -21,7 +21,8 @@ Set `QUICKBITE_PREP_SECONDS` (default 60) to change the order countdown for demo
 | `student.py` | Home, Menu, Cart, Orders, Account screens |
 | `admin.py` | Staff: menu management (add/edit/view/activate), order management |
 | `widgets.py`, `styles.py` | Shared widgets and maroon theme |
-| `test_database.py` | Unit tests – run `python -m unittest -v` |
+| `receipts.py` | Saves, reads and updates order receipts as `.txt` files in `receipts/` |
+| `test_database.py`, `test_receipts.py` | Unit tests – run `python -m unittest -v` |
 
 ## Features added over the console version
 - Real GUI, persistent SQLite storage (orders and menu survive restarts)

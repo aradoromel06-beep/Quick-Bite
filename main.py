@@ -3,6 +3,7 @@
 Run:  python main.py
 Demo logins:  student 2026-12345 / student123      staff  admin / admin123
 """
+import sqlite3
 import sys
 
 from PyQt6.QtCore import Qt
@@ -212,7 +213,13 @@ class MainWindow(QMainWindow):
 def main():
     app = QApplication(sys.argv)
     app.setStyleSheet(STYLE)
-    window = MainWindow()
+    try:
+        window = MainWindow()
+    except (sqlite3.Error, OSError) as error:
+        QMessageBox.critical(None, "QuickBite cannot start",
+                             f"The database file could not be opened: {error}\n"
+                             "Close other programs using quickbite.db, or delete it to start fresh.")
+        sys.exit(1)
     window.show()
     sys.exit(app.exec())
 

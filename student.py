@@ -1,4 +1,5 @@
 """Student side of QuickBite: Home, Menu, Cart, Orders, Account."""
+import sqlite3
 from datetime import datetime
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
@@ -8,6 +9,7 @@ from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFrame, QHBoxLayout,
 
 from database import (CATEGORIES, DEFAULT_PAYMENT, MAX_QTY, PAYMENT_METHODS, PICKUP_POINTS,
                       ValidationError, parse_dt, validate_gcash_number)
+from receipts import ReceiptError, open_receipt, save_receipt
 from widgets import ChipBar, ItemGrid, Toast, clear_layout, make_label, money, seal_label
 
 
@@ -208,6 +210,15 @@ class CartPage(QWidget):
         except ValidationError as error:
             QMessageBox.warning(self, "Cannot place order", str(error))
             return
+        except sqlite3.Error:
+            self.shell.db.conn.rollback()
+            QMessageBox.critical(self, "Database error",
+                                 "Your order was not saved. Your cart has been kept; please try again.")
+            return
+        try:
+            save_receipt(order)
+        except ReceiptError as error:
+            QMessageBox.warning(self, "Receipt not saved", f"Your order was placed. {error}")
         self.shell.cart.clear()
         self.shell.cart_changed()
         OrderPlacedDialog(order, self).exec()
@@ -316,9 +327,20 @@ class OrderDetailsDialog(QDialog):
             layout.addWidget(make_label("Order Status: Order Completed", "tagOk"))
             layout.addWidget(make_label(
                 f"Show {order['ref']} at the {order['pickup']} to claim your food."))
+        receipt = QPushButton("View receipt")
+        receipt.clicked.connect(lambda: self.show_receipt(order))
+        layout.addWidget(receipt)
         close = QPushButton("Close", objectName="ghost")
         close.clicked.connect(self.accept)
         layout.addWidget(close)
+
+    def show_receipt(self, order):
+        try:
+            text = open_receipt(order)
+        except ReceiptError as error:
+            QMessageBox.warning(self, "Receipt", str(error))
+            return
+        QMessageBox.information(self, "Receipt", text)
 
 
 class OrdersPage(QWidget):
@@ -349,7 +371,14 @@ class OrdersPage(QWidget):
             cancelled = self.shell.db.cancel_order(order["id"], self.shell.user["id"])
         except ValidationError as error:
             QMessageBox.warning(self, "Cannot cancel", str(error))
+        except sqlite3.Error:
+            self.shell.db.conn.rollback()
+            QMessageBox.critical(self, "Database error", "The order was not cancelled. Please try again.")
         else:
+            try:
+                save_receipt(cancelled)  # update the file to show Cancelled / Refunded
+            except ReceiptError as error:
+                QMessageBox.warning(self, "Receipt not updated", str(error))
             note = " Your payment will be refunded." if cancelled["payment_status"] == "Refunded" else ""
             self.shell.toast.show_message(f"Order {cancelled['ref']} was cancelled.{note}", 5000)
         self.refresh()

@@ -1,6 +1,6 @@
 # QuickBite – Functional Test Cases
 
-Format follows Milestone 9. **All 28 automated unit tests passed (`python -m unittest -v`; run again on 2026-12-13 with Python 3.12).** GUI results marked "(script)" come from a script that clicks the real PyQt6 screens using a temporary database; they were not clicked by hand.
+Format follows Milestone 9. **All 34 automated unit tests passed (`python -m unittest -v`; run on 2026-12-14 with Python 3.12).** GUI results marked "(script)" come from a script that clicks the real PyQt6 screens using a temporary database; they were not clicked by hand.
 To repeat the automated tests run `python -m unittest -v` in the project folder; for manual cases use the GUI.
 
 Types: **N** = normal, **B** = boundary, **I** = invalid input.
@@ -49,7 +49,7 @@ Types: **N** = normal, **B** = boundary, **I** = invalid input.
 
 ## C. New features: cancel order, payment, best sellers, dashboard
 
-Automated (in `test_database.py`, 28 tests total, all passed) unless marked GUI.
+Automated (in `test_database.py`, all passed) unless marked GUI.
 
 | ID | Type | Scenario | Steps | Expected result | Actual result | Status |
 |---|---|---|---|---|---|---|
@@ -83,3 +83,28 @@ Automated (in `test_database.py`, 28 tests total, all passed) unless marked GUI.
 | CLS_001 | N/B | `MenuItem` rules and read-only properties | Iced Tea qty 10 / 11; Lumpia Rice (Sold Out); assign `item.price = 1` | 10 OK; 11 and Sold Out raise `ValidationError`; assignment raises `AttributeError` | Passed in unittest run (`test_menu_item_class`) | Pass |
 | CLS_002 | N | `Order` rules | GCash order (3 items) and Pay at the Counter order; cancel / complete | Paid → Refunded, Unpaid → Cancelled; a Completed order cannot be cancelled | Passed in unittest run (`test_order_class`) | Pass |
 | CLS_003 | N/I | Inheritance and abstract base class | `describe()` on a `MenuItem` and an `Order`; `Record({})` | Each class returns its own text; `Record` cannot be created (`TypeError`) | Passed in unittest run (`test_polymorphic_describe_and_abstract_base`) | Pass |
+
+## F. File handling (receipts) and error handling
+
+Each order is saved as a text file in the `receipts/` folder (`receipts.py`): written when the order is placed, read with **View receipt**, and updated when the order changes.
+
+| ID | Type | Scenario | Steps | Expected result | Actual result | Status |
+|---|---|---|---|---|---|---|
+| RCP_001 | N | Save and read a receipt | `save_receipt`, then `read_receipt` | File holds the items and total | Passed in unittest run (`test_save_and_read`) | Pass |
+| RCP_002 | N | Update after cancel | Cancel a GCash order, then open its receipt | Receipt shows Refunded and Cancelled | Passed in unittest run (`test_update_after_cancel`) | Pass |
+| RCP_NEG_001 | I | Missing receipt file | Read a receipt that does not exist | Clear error; opening an order's receipt recreates it | Passed in unittest run (`test_missing_file_is_reported_then_recreated`) | Pass |
+| RCP_NEG_002 | I | Damaged receipt file | Put unreadable bytes in the file | Clear error instead of a crash | Passed in unittest run (`test_damaged_receipt`) | Pass |
+| RCP_NEG_003 | I | Receipt cannot be saved | Save into a path that is not a folder | `ReceiptError` | Passed in unittest run (`test_cannot_save`) | Pass |
+| RCP_GUI_001 | N | Receipt on Place Order | Place an order | A `.txt` receipt is created | Script test (2026-12-14): QB-00125.txt was saved with 1 x Iced Tea, ₱25.00, Status: Preparing | Pass (script) |
+| RCP_GUI_002 | N | Receipt on Cancel | Cancel the order | Receipt shows Cancelled | Script test (2026-12-14): QB-00125.txt now shows Status: Cancelled | Pass (script) |
+| RCP_GUI_003 | I | View a deleted receipt | Delete the file, then View details → View receipt | Receipt is recreated and shown | Script test (2026-12-14): Deleted the file, clicked View receipt: the file was recreated and shown | Pass (script) |
+| RCP_GUI_NEG_001 | I | Save fails on Place Order | Make the receipts folder unusable, place an order | Order is kept, warning shown, no crash | Script test (2026-12-14): Warning "Your order was placed. The receipt could not be saved: Cannot create a file when that file already exists."; the app kept running | Pass (script) |
+| DBE_001 | I | Damaged database file | Open a file that is not a database | `sqlite3.DatabaseError` | Passed in unittest run (`test_damaged_database_raises_database_error`) | Pass |
+| DBE_GUI_001 | I | Start with a damaged database | Start the app | Message is shown, no crash | Script test (2026-12-14): Damaged database file: "QuickBite cannot start" message, then the app closed without a crash | Pass (script) |
+
+## G. Debugging log
+
+| Problem found | How it was found | Cause | Fix | Retest |
+|---|---|---|---|---|
+| Searching `tea` also showed Chicken Adobo Rice, Siomai Rice and Siomai (4 pcs) | GUI_007 failed (script test, 2026-12-13) | The search matched the letters "tea" inside "steamed" in the descriptions | `list_items` now matches only at the start of a word; a check was added to `test_search_found_and_not_found` | GUI_007 showed only Iced Tea: Pass |
+| A damaged database file stayed locked after the failed start | `test_damaged_database_raises_database_error` failed with `PermissionError` (2026-12-14) | `Database` did not close the connection when setup raised an error | Close the connection, then raise the error again | All 34 tests passed |

@@ -187,9 +187,13 @@ class Database:
         self.prep_seconds = prep_seconds
         self.conn = sqlite3.connect(path)
         self.conn.row_factory = sqlite3.Row
-        self.conn.execute("PRAGMA foreign_keys = ON")
-        self._create_tables()
-        self._seed()
+        try:
+            self.conn.execute("PRAGMA foreign_keys = ON")
+            self._create_tables()
+            self._seed()
+        except sqlite3.Error:
+            self.conn.close()  # do not keep a damaged file locked
+            raise
 
     # ---------- setup ----------
     def _create_tables(self):

@@ -9,6 +9,7 @@ venv/
 
 # Local database (created automatically and seeded on first run)
 quickbite.db
+receipts/
 *.db-journal
 
 # Backup / temp files
