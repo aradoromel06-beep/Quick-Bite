@@ -427,10 +427,6 @@ class Database:
         if category and category != "All":
             sql += " AND category=?"
             args.append(category)
-        if keyword.strip():
-            like = f"%{keyword.strip()}%"
-            sql += " AND (name LIKE ? OR category LIKE ? OR description LIKE ? OR code LIKE ?)"
-            args += [like, like, like, like]
         if availability is not None:
             sql += " AND available=?"
             args.append(int(availability))
@@ -439,7 +435,13 @@ class Database:
         if best_seller_only:
             sql += " AND best_seller=1"
         sql += " ORDER BY category, id"
-        return [MenuItem(r) for r in self.conn.execute(sql, args).fetchall()]
+        rows = self.conn.execute(sql, args).fetchall()
+        if keyword.strip():
+            # match only at the start of a word, so "tea" does not find "steamed"
+            pattern = re.compile(r"(?<!\w)" + re.escape(keyword.strip()), re.IGNORECASE)
+            rows = [r for r in rows
+                    if any(pattern.search(r[f] or "") for f in ("name", "category", "description", "code"))]
+        return [MenuItem(r) for r in rows]
 
     # ---------- orders ----------
     def place_order(self, user_id, cart, payment_method=DEFAULT_PAYMENT):

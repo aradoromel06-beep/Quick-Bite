@@ -36,6 +36,8 @@ class QuickBiteTests(unittest.TestCase):
     def test_search_found_and_not_found(self):
         self.assertTrue(self.db.list_items(keyword="rice"))
         self.assertEqual(self.db.list_items(keyword="zzzz"), [])
+        # "tea" must not match the "tea" inside "steamed"
+        self.assertEqual([i["name"] for i in self.db.list_items(keyword="TEA")], ["Iced Tea"])
 
     def test_filter_category_and_availability(self):
         drinks = self.db.list_items(category="Drinks")
