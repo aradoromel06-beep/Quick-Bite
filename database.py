@@ -526,7 +526,7 @@ class Database:
         self.conn.commit()
         return orders
 
-    # ---------- dashboard (data only; the dashboard screen comes later) ----------
+    # ---------- dashboard (data for the staff Dashboard tab) ----------
     def dashboard_stats(self, top_n=5, days=7):
         """Numbers for the staff dashboard. Cancelled orders do not count as sales."""
         self.refresh_statuses()
